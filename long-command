@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
-echo "[$$] 0/4 ticks"
+echo "0/4 ticks"
 for i in {1..4}; do
 	sleep 1
-	echo "[$$] $i/4 ticks"
+	echo "$i/4 ticks"
 done

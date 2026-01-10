@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
+#
+# Run a command with an animated spinner
 
 SPINNER_PID=
 DEBUG=false
+THEME=default
+CHARS=
 
 usage(){
 	cat <<-EOF
@@ -10,22 +14,26 @@ usage(){
 	Run a command with a an animated spinner.
 
 	OPTIONS:
-	 -d    enable debug output
-	 -h    show this message
+	 -d           enable debug output
+	 -t  <theme>  set the theme
+	 -h           show this message
 	EOF
 }
 
 spinner(){
-	local chars=(
-		'>...' '.>..' '..>.' '...>'
-	)
 	local c
 	while true; do
-		for c in "${chars[@]}"; do
-			printf ' %s \r' "$c"
+		for c in "${CHARS[@]}"; do
+			printf ' %s \r' "$c" >&2
 			sleep .2
 		done
 	done
+}
+
+debug(){
+	if $DEBUG; then
+		echo "[$$] $*" >&2
+	fi
 }
 
 cleanup(){
@@ -33,15 +41,30 @@ cleanup(){
 		kill "$SPINNER_PID"
 	fi
 
-	echo "[$$] Finished spinner"
+	debug "Finished spinner"
+}
+
+load-theme(){
+	local theme=$1
+
+	case "$theme" in
+		default) CHARS=('\' '|' '/' '-');;
+		dots) CHARS=(⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏);;
+		arrow) CHARS=('>...' '.>..' '..>.' '...>');;
+		*) echo "invalid theme: $THEME" >&2; 
+			usage >&2; 
+			exit 1
+			;;
+	esac
 }
 
 main(){
 	local opt OPTIND OPTARG
-	while getopts 'dh' opt; do
+	while getopts 'dht:' opt; do
 		case "$opt" in
 			d) DEBUG=true;;
 			h) usage; return 0;;
+			t) THEME=$OPTARG;;
 			*) usage >&2; return 1;;
 		esac
 	done
@@ -52,12 +75,16 @@ main(){
 		usage >&2
 		return 1
 	fi
+	
+	load-theme "$THEME"
 
 	trap cleanup EXIT
 
-	echo "[$$] Starter spinner"
+	debug "Starter spinner"
 	spinner &
 	SPINNER_PID=$!
+
+	debug "SPINNER_PID= $SPINNER_PID"
 
 	"$@"
 }
